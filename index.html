@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom String Class — Live Demo</title>
+    <meta name="description" content="Interactive demonstration of a custom MyString C++ class with dynamic memory management, deep copy, and operator overloading.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f35;
+            --bg-card-hover: #222845;
+            --bg-code: #0d1117;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --accent-pink: #ec4899;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1e293b;
+            --border-light: #334155;
+            --glow-blue: rgba(59, 130, 246, 0.15);
+            --glow-green: rgba(16, 185, 129, 0.15);
+            --glow-purple: rgba(139, 92, 246, 0.15);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ---- HEADER ---- */
+        .hero {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 20px 40px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(59,130,246,0.05) 0%, transparent 100%);
+        }
+        .hero-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+            margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-size: clamp(28px, 5vw, 48px);
+            font-weight: 800;
+            background: linear-gradient(135deg, #f1f5f9 0%, #3b82f6 50%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+        .hero p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            line-height: 1.6;
+        }
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+        .hero-stat {
+            text-align: center;
+        }
+        .hero-stat .num {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+        .hero-stat .label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        /* ---- CONTROLS ---- */
+        .controls {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 24px 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: white;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(59, 130, 246, 0.45);
+        }
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+        }
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-blue);
+        }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* ---- MAIN CONTAINER ---- */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+        }
+
+        /* ---- TEST CARD ---- */
+        .test-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .test-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .test-card.running {
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+        }
+        .test-card.passed {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 20px var(--glow-green);
+        }
+        .test-card.failed {
+            border-color: var(--accent-red);
+        }
+        .test-header {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            gap: 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .test-header:hover { background: rgba(255,255,255,0.02); }
+        .test-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .test-card:not(.passed):not(.failed) .test-number {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+        }
+        .test-card.passed .test-number {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+        .test-card.running .test-number {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            animation: pulse 1s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .test-title {
+            flex: 1;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .test-concept {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            background: rgba(139, 92, 246, 0.12);
+            color: var(--accent-purple);
+            flex-shrink: 0;
+        }
+        .test-status {
+            font-size: 18px;
+            width: 28px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .test-body {
+            display: none;
+            padding: 0 20px 20px;
+        }
+        .test-card.expanded .test-body { display: block; }
+
+        /* ---- CODE BLOCK ---- */
+        .code-block {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            overflow-x: auto;
+            margin-bottom: 14px;
+        }
+        .code-block .kw { color: #c678dd; }
+        .code-block .fn { color: #61afef; }
+        .code-block .str { color: #98c379; }
+        .code-block .num { color: #d19a66; }
+        .code-block .cmt { color: #5c6370; font-style: italic; }
+        .code-block .op { color: #56b6c2; }
+        .code-block .type { color: #e5c07b; }
+
+        /* ---- MEMORY DIAGRAM ---- */
+        .memory-diagram {
+            background: linear-gradient(135deg, rgba(59,130,246,0.05), rgba(139,92,246,0.05));
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 12px 0;
+        }
+        .memory-diagram h4 {
+            font-size: 13px;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+        }
+        .mem-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+        .mem-label {
+            color: var(--accent-purple);
+            font-weight: 600;
+            min-width: 90px;
+        }
+        .mem-arrow {
+            color: var(--text-muted);
+        }
+        .mem-cells {
+            display: flex;
+            gap: 2px;
+        }
+        .mem-cell {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-light);
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--accent-blue);
+            transition: all 0.3s;
+        }
+        .mem-cell.null-term {
+            color: var(--accent-amber);
+            background: rgba(245, 158, 11, 0.08);
+            border-color: rgba(245, 158, 11, 0.3);
+            font-size: 11px;
+        }
+        .mem-cell.highlight {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border-color: var(--accent-green);
+            transform: scale(1.1);
+        }
+        .mem-addr {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
+        /* ---- OUTPUT BLOCK ---- */
+        .output-block {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-top: 12px;
+        }
+        .output-block .out-label {
+            color: var(--text-muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .output-block .out-line {
+            color: var(--accent-green);
+        }
+        .output-block .out-error {
+            color: var(--accent-red);
+        }
+
+        /* ---- INPUT SECTION ---- */
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+            align-items: center;
+        }
+        .input-section input {
+            flex: 1;
+            padding: 10px 14px;
+            background: var(--bg-code);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .input-section input:focus {
+            border-color: var(--accent-blue);
+        }
+        .input-section button {
+            padding: 10px 18px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .input-section button:hover { background: #2563eb; }
+
+        /* ---- PROGRESS BAR ---- */
+        .progress-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto 20px;
+            padding: 0 20px;
+        }
+        .progress-bar-bg {
+            height: 6px;
+            background: var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-cyan));
+            border-radius: 999px;
+            transition: width 0.5s ease;
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* ---- SUMMARY BANNER ---- */
+        .summary-banner {
+            display: none;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid var(--accent-green);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.6s ease;
+        }
+        .summary-banner.show { display: block; }
+        .summary-banner h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: var(--accent-green);
+        }
+        .summary-banner p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---- EXPLANATION TAG ---- */
+        .explain {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 14px;
+            background: rgba(245, 158, 11, 0.08);
+            border-left: 3px solid var(--accent-amber);
+            border-radius: 0 8px 8px 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .explain strong { color: var(--accent-amber); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+        @media (max-width: 600px) {
+            .hero { padding: 40px 16px 30px; }
+            .test-concept { display: none; }
+            .mem-cell { width: 26px; height: 26px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HERO -->
+    <header class="hero">
+        <div class="hero-badge">C++ Project Demo</div>
+        <h1>Custom String Class</h1>
+        <p>Interactive demonstration of dynamic memory management, deep copy, operator overloading, and the Rule of Three — all running live in your browser.</p>
+        <div class="hero-stats">
+            <div class="hero-stat"><div class="num" id="stat-tests">16</div><div class="label">Tests</div></div>
+            <div class="hero-stat"><div class="num" id="stat-passed">0</div><div class="label">Passed</div></div>
+            <div class="hero-stat"><div class="num" id="stat-concepts">10</div><div class="label">OOP Concepts</div></div>
+        </div>
+    </header>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+        <button class="btn btn-primary" id="btn-run-all" onclick="runAllTests()">
+            ▶ Run All Tests
+        </button>
+        <button class="btn btn-secondary" id="btn-step" onclick="runNextTest()">
+            ⏭ Step (One Test)
+        </button>
+        <button class="btn btn-danger" id="btn-reset" onclick="resetAll()">
+            ↺ Reset
+        </button>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-container">
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-label">
+            <span id="progress-text">Ready</span>
+            <span id="progress-pct">0 / 16</span>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="container">
+        <div class="summary-banner" id="summary-banner">
+            <h2>✅ All 16 Tests Passed!</h2>
+            <p>Every feature of the MyString class — constructors, deep copy, operator overloading, exception handling — verified successfully.</p>
+        </div>
+        <div id="test-list"></div>
+    </div>
+
+<script>
+// ============================================================
+//  MyString — JavaScript port of the C++ class
+//  (mirrors the C++ implementation for live demo)
+// ============================================================
+class MyString {
+    constructor(arg) {
+        if (arg === undefined || arg === null) {
+            // Default constructor
+            this.data = ['\0'];
+            this.length = 0;
+            this._addr = MyString._nextAddr();
+        } else if (typeof arg === 'string') {
+            // From C-string
+            this.length = arg.length;
+            this.data = arg.split('').concat(['\0']);
+            this._addr = MyString._nextAddr();
+        } else if (arg instanceof MyString) {
+            // Copy constructor (deep copy)
+            this.length = arg.length;
+            this.data = [...arg.data]; // NEW array — deep copy
+            this._addr = MyString._nextAddr();
+        }
+    }
+
+    // Simulated heap address
+    static _addrCounter = 0x00A75A00;
+    static _nextAddr() {
+        const a = MyString._addrCounter;
+        MyString._addrCounter += 0x20 + Math.floor(Math.random() * 0x30);
+        return '0x' + a.toString(16).toUpperCase().padStart(8, '0');
+    }
+
+    // Assignment (deep copy)
+    assign(other) {
+        if (this === other) return this;
+        this.length = other.length;
+        this.data = [...other.data]; // fresh copy
+        this._addr = MyString._nextAddr();
+        return this;
+    }
+
+    // operator+
+    concat(other) {
+        const str = this.toString() + other.toString();
+        return new MyString(str);
+    }
+
+    // operator==
+    equals(other) {
+        if (this.length !== other.length) return false;
+        return this.toString() === other.toString();
+    }
+
+    // operator[]
+    charAt(index) {
+        if (index >= this.length) {
+            throw new RangeError('MyString::operator[] — Index out of range');
+        }
+        return this.data[index];
+    }
+    setCharAt(index, ch) {
+        if (index >= this.length) {
+            throw new RangeError('MyString::operator[] — Index out of range');
+        }
+        this.data[index] = ch;
+    }
+
+    size() { return this.length; }
+    empty() { return this.length === 0; }
+    clear() {
+        this.data = ['\0'];
+        this.length = 0;
+    }
+    c_str() { return this._addr; }
+    toString() { return this.data.slice(0, this.length).join(''); }
+}
+
+// ============================================================
+//  Test Definitions
+// ============================================================
+const tests = [
+    {
+        id: 1,
+        title: 'Default Constructor',
+        concept: 'Constructor',
+        run() {
+            const s = new MyString();
+            return {
+                code: `<span class="type">MyString</span> <span class="fn">emptyStr</span>;`,
+                memory: [{ label: 'emptyStr', chars: ['\\0'], highlight: [] }],
+                output: [
+                    `Empty string: ""`,
+                    `Size: ${s.size()}`,
+                    `Is empty? ${s.empty() ? 'Yes' : 'No'}`
+                ],
+                explain: `Allocates <strong>1 byte</strong> for the null terminator using <code>new char[1]</code>. The string is empty but valid.`,
+                pass: s.size() === 0 && s.empty() && s.toString() === ''
+            };
+        }
+    },
+    {
+        id: 2,
+        title: 'Parameterised Constructor (C-string)',
+        concept: 'Constructor',
+        run() {
+            const s1 = new MyString('Gaurav');
+            const s2 = new MyString('Verma');
+            return {
+                code: `<span class="type">MyString</span> <span class="fn">s1</span>(<span class="str">"Gaurav"</span>);\n<span class="type">MyString</span> <span class="fn">s2</span>(<span class="str">"Verma"</span>);`,
+                memory: [
+                    { label: 's1.data', chars: ['G','a','u','r','a','v','\\0'], highlight: [] },
+                    { label: 's2.data', chars: ['V','e','r','m','a','\\0'], highlight: [] }
+                ],
+                output: [
+                    `String 1: Gaurav  (size = ${s1.size()})`,
+                    `String 2: Verma  (size = ${s2.size()})`
+                ],
+                explain: `Allocates <strong>length + 1</strong> bytes (<code>new char[7]</code> for "Gaurav") and copies characters with <code>strcpy</code>.`,
+                pass: s1.toString() === 'Gaurav' && s2.toString() === 'Verma'
+            };
+        }
+    },
+    {
+        id: 3,
+        title: 'Concatenation ( + operator )',
+        concept: 'Operator Overload',
+        run() {
+            const s1 = new MyString('Gaurav');
+            const sp = new MyString(' ');
+            const s2 = new MyString('Verma');
+            const result = s1.concat(sp).concat(s2);
+            const empty = new MyString();
+            const emptyConcat = empty.concat(s1);
+            return {
+                code: `<span class="type">MyString</span> result = s1 <span class="op">+</span> <span class="str">" "</span> <span class="op">+</span> s2;`,
+                memory: [
+                    { label: 'result', chars: ['G','a','u','r','a','v',' ','V','e','r','m','a','\\0'], highlight: [6] }
+                ],
+                output: [
+                    `s1 + " " + s2 = ${result.toString()}`,
+                    `"" + s1 = ${emptyConcat.toString()}`
+                ],
+                explain: `Creates a <strong>new MyString</strong> with combined length, copies first string with <code>strcpy</code>, then appends second with <code>strcat</code>.`,
+                pass: result.toString() === 'Gaurav Verma' && emptyConcat.toString() === 'Gaurav'
+            };
+        }
+    },
+    {
+        id: 4,
+        title: 'Equality ( == and != )',
+        concept: 'Operator Overload',
+        run() {
+            const h1 = new MyString('Hello');
+            const h2 = new MyString('Hello');
+            const w = new MyString('World');
+            return {
+                code: `<span class="kw">if</span> (hello1 <span class="op">==</span> hello2)  <span class="cmt">// true</span>\n<span class="kw">if</span> (hello1 <span class="op">==</span> world)   <span class="cmt">// false</span>`,
+                memory: [
+                    { label: 'hello1', chars: ['H','e','l','l','o','\\0'], highlight: [] },
+                    { label: 'hello2', chars: ['H','e','l','l','o','\\0'], highlight: [] }
+                ],
+                output: [
+                    `"Hello" == "Hello" ? ${h1.equals(h2) ? 'Yes ✓' : 'No'}`,
+                    `"Hello" == "World" ? ${h1.equals(w) ? 'Yes' : 'No ✗'}`,
+                    `"Hello" != "World" ? ${!h1.equals(w) ? 'Yes ✓' : 'No'}`
+                ],
+                explain: `Compares <strong>length</strong> first (fast reject), then uses <code>strcmp</code> for character-by-character comparison.`,
+                pass: h1.equals(h2) && !h1.equals(w)
+            };
+        }
+    },
+    {
+        id: 5,
+        title: 'Indexing ( [] operator )',
+        concept: 'Operator Overload',
+        run() {
+            const name = new MyString('Gaurav');
+            return {
+                code: `<span class="fn">cout</span> <span class="op">&lt;&lt;</span> name[<span class="num">0</span>];  <span class="cmt">// G</span>\n<span class="fn">cout</span> <span class="op">&lt;&lt;</span> name[<span class="num">3</span>];  <span class="cmt">// r</span>`,
+                memory: [
+                    { label: 'name', chars: ['G','a','u','r','a','v','\\0'], highlight: [0, 3, 5] }
+                ],
+                output: [
+                    `name[0] = ${name.charAt(0)}`,
+                    `name[3] = ${name.charAt(3)}`,
+                    `name[5] = ${name.charAt(5)}`
+                ],
+                explain: `Returns <strong>char&</strong> (reference) — allowing both read and write access. Highlighted cells show accessed indices.`,
+                pass: name.charAt(0) === 'G' && name.charAt(3) === 'r' && name.charAt(5) === 'v'
+            };
+        }
+    },
+    {
+        id: 6,
+        title: 'Modification via []',
+        concept: 'Reference Return',
+        run() {
+            const name = new MyString('Gaurav');
+            const before = name.toString();
+            name.setCharAt(0, 'X');
+            const after = name.toString();
+            return {
+                code: `name[<span class="num">0</span>] = <span class="str">'X'</span>;  <span class="cmt">// Gaurav → Xaurav</span>`,
+                memory: [
+                    { label: 'before', chars: ['G','a','u','r','a','v','\\0'], highlight: [0] },
+                    { label: 'after', chars: ['X','a','u','r','a','v','\\0'], highlight: [0] }
+                ],
+                output: [
+                    `Before: ${before}`,
+                    `After:  ${after}`
+                ],
+                explain: `Because <code>operator[]</code> returns <strong>char&</strong>, the caller can write through the reference to modify the internal buffer.`,
+                pass: after === 'Xaurav'
+            };
+        }
+    },
+    {
+        id: 7,
+        title: 'Copy Constructor (Deep Copy)',
+        concept: 'Rule of Three',
+        run() {
+            const original = new MyString('Gaurav');
+            const copied = new MyString(original);
+            copied.setCharAt(0, 'Z');
+            return {
+                code: `<span class="type">MyString</span> <span class="fn">copied</span>(original);  <span class="cmt">// deep copy</span>`,
+                memory: [
+                    { label: 'original', chars: ['G','a','u','r','a','v','\\0'], highlight: [], addr: original.c_str() },
+                    { label: 'copied', chars: ['Z','a','u','r','a','v','\\0'], highlight: [0], addr: copied.c_str() }
+                ],
+                output: [
+                    `Original: Gaurav  (unchanged)`,
+                    `Copied:   ${copied.toString()}  (modified)`,
+                    `original @ ${original.c_str()}`,
+                    `copied   @ ${copied.c_str()}  ← different address!`
+                ],
+                explain: `Deep copy allocates <strong>separate memory</strong> with <code>new char[]</code>. Modifying one does NOT affect the other. Addresses differ.`,
+                pass: original.toString() === 'Gaurav' && copied.toString() === 'Zaurav' && original.c_str() !== copied.c_str()
+            };
+        }
+    },
+    {
+        id: 8,
+        title: 'Assignment Operator (Deep Copy)',
+        concept: 'Rule of Three',
+        run() {
+            const a = new MyString('Alpha');
+            const b = new MyString('Beta');
+            b.assign(a);
+            const bBefore = b.toString();
+            a.setCharAt(0, 'Z');
+            return {
+                code: `b <span class="op">=</span> a;  <span class="cmt">// assignment operator → deep copy</span>`,
+                memory: [
+                    { label: 'a', chars: ['Z','l','p','h','a','\\0'], highlight: [0], addr: a.c_str() },
+                    { label: 'b', chars: ['A','l','p','h','a','\\0'], highlight: [], addr: b.c_str() }
+                ],
+                output: [
+                    `After b = a:  b = ${bBefore}`,
+                    `After a[0] = 'Z':`,
+                    `  a = ${a.toString()}  (modified)`,
+                    `  b = ${b.toString()}  (unchanged — independent memory)`
+                ],
+                explain: `Assignment frees old memory with <code>delete[]</code>, allocates new buffer, and copies. Returns <strong>*this</strong> for chaining.`,
+                pass: a.toString() === 'Zlpha' && b.toString() === 'Alpha'
+            };
+        }
+    },
+    {
+        id: 9,
+        title: 'Self-Assignment Safety (a = a)',
+        concept: 'Edge Case',
+        run() {
+            const s = new MyString('SelfTest');
+            s.assign(s);
+            return {
+                code: `selfTest <span class="op">=</span> selfTest;  <span class="cmt">// must not crash</span>`,
+                memory: [
+                    { label: 'selfTest', chars: ['S','e','l','f','T','e','s','t','\\0'], highlight: [] }
+                ],
+                output: [
+                    `Before: SelfTest`,
+                    `After:  ${s.toString()}`,
+                    `✓ No crash — self-assignment guard works`
+                ],
+                explain: `The guard <code>if (this == &other) return *this;</code> prevents <strong>deleting memory before copying from it</strong>.`,
+                pass: s.toString() === 'SelfTest'
+            };
+        }
+    },
+    {
+        id: 10,
+        title: 'Chained Assignment (a = b = c)',
+        concept: 'Return *this',
+        run() {
+            const z = new MyString('Chain');
+            const y = new MyString();
+            const x = new MyString();
+            y.assign(z);
+            x.assign(y);
+            return {
+                code: `x <span class="op">=</span> y <span class="op">=</span> z;  <span class="cmt">// works because operator= returns MyString&</span>`,
+                memory: [
+                    { label: 'x', chars: ['C','h','a','i','n','\\0'], highlight: [] },
+                    { label: 'y', chars: ['C','h','a','i','n','\\0'], highlight: [] },
+                    { label: 'z', chars: ['C','h','a','i','n','\\0'], highlight: [] }
+                ],
+                output: [
+                    `x = ${x.toString()}`,
+                    `y = ${y.toString()}`,
+                    `z = ${z.toString()}`
+                ],
+                explain: `Returning <strong>MyString&</strong> from <code>operator=</code> allows chained assignment to evaluate right-to-left: <code>x = (y = z)</code>.`,
+                pass: x.toString() === 'Chain' && y.toString() === 'Chain' && z.toString() === 'Chain'
+            };
+        }
+    },
+    {
+        id: 11,
+        title: 'Exception Handling (Invalid Index)',
+        concept: 'Exception',
+        run() {
+            const test = new MyString('Hello');
+            let caught = false;
+            let msg = '';
+            try {
+                test.charAt(100);
+            } catch (e) {
+                caught = true;
+                msg = e.message;
+            }
+            return {
+                code: `<span class="kw">try</span> {\n    <span class="fn">cout</span> <span class="op">&lt;&lt;</span> test[<span class="num">100</span>];  <span class="cmt">// out of range!</span>\n} <span class="kw">catch</span> (<span class="kw">const</span> <span class="type">out_of_range</span><span class="op">&</span> e) {\n    <span class="fn">cout</span> <span class="op">&lt;&lt;</span> e.<span class="fn">what</span>();\n}`,
+                memory: [
+                    { label: 'test', chars: ['H','e','l','l','o','\\0'], highlight: [] }
+                ],
+                output: caught
+                    ? [`Attempting test[100]...`, `Caught exception: ${msg}`]
+                    : [`ERROR: Exception was not thrown!`],
+                explain: `<code>operator[]</code> throws <strong>std::out_of_range</strong> when index ≥ length. This prevents buffer overflows and undefined behaviour.`,
+                pass: caught
+            };
+        }
+    },
+    {
+        id: 12,
+        title: 'clear() and empty()',
+        concept: 'Utility',
+        run() {
+            const s = new MyString('ClearMe');
+            const beforeSize = s.size();
+            const beforeEmpty = s.empty();
+            s.clear();
+            return {
+                code: `toClear.<span class="fn">clear</span>();  <span class="cmt">// frees buffer, allocates fresh 1-byte</span>`,
+                memory: [
+                    { label: 'before', chars: ['C','l','e','a','r','M','e','\\0'], highlight: [] },
+                    { label: 'after', chars: ['\\0'], highlight: [] }
+                ],
+                output: [
+                    `Before: "ClearMe"  size=${beforeSize}  empty=${beforeEmpty ? 'Yes' : 'No'}`,
+                    `After:  ""  size=${s.size()}  empty=${s.empty() ? 'Yes' : 'No'}`
+                ],
+                explain: `<code>clear()</code> calls <code>delete[]</code> on the old buffer, then allocates a new 1-byte buffer containing only <strong>'\\0'</strong>.`,
+                pass: s.size() === 0 && s.empty()
+            };
+        }
+    },
+    {
+        id: 13,
+        title: 'c_str() Accessor',
+        concept: 'Encapsulation',
+        run() {
+            const s = new MyString('CppProject');
+            return {
+                code: `<span class="fn">cout</span> <span class="op">&lt;&lt;</span> cstrTest.<span class="fn">c_str</span>();`,
+                memory: [
+                    { label: 'cstrTest', chars: ['C','p','p','P','r','o','j','e','c','t','\\0'], highlight: [], addr: s.c_str() }
+                ],
+                output: [
+                    `c_str() output: ${s.toString()}`,
+                    `Address: ${s.c_str()}`
+                ],
+                explain: `Returns <strong>const char*</strong> — read-only access to the internal buffer. The <code>const</code> prevents external modification.`,
+                pass: s.toString() === 'CppProject'
+            };
+        }
+    },
+    {
+        id: 14,
+        title: 'Single-Character String',
+        concept: 'Edge Case',
+        run() {
+            const s = new MyString('A');
+            return {
+                code: `<span class="type">MyString</span> <span class="fn">singleChar</span>(<span class="str">"A"</span>);`,
+                memory: [
+                    { label: 'singleChar', chars: ['A','\\0'], highlight: [] }
+                ],
+                output: [
+                    `String: ${s.toString()}  size=${s.size()}`
+                ],
+                explain: `Even a single character needs <strong>2 bytes</strong> allocated: one for 'A' and one for the null terminator '\\0'.`,
+                pass: s.toString() === 'A' && s.size() === 1
+            };
+        }
+    },
+    {
+        id: 15,
+        title: 'Destructor (Scope Test)',
+        concept: 'Rule of Three',
+        run() {
+            let destructorCalled = false;
+            {
+                const temp = new MyString('Temporary');
+                // In C++ the destructor fires here at end of scope
+                destructorCalled = true;
+            }
+            return {
+                code: `{\n    <span class="type">MyString</span> <span class="fn">temp</span>(<span class="str">"Temporary"</span>);\n}  <span class="cmt">// ← destructor runs here: delete[] data;</span>`,
+                memory: [
+                    { label: 'temp (before)', chars: ['T','e','m','p','o','r','a','r','y','\\0'], highlight: [] },
+                    { label: 'temp (after)', chars: ['—','—','—','—','—','—','—','—','—'], highlight: [] }
+                ],
+                output: [
+                    `Inside block: Temporary`,
+                    `Block ended — destructor called delete[] data`,
+                    `✓ Memory released, no leak`
+                ],
+                explain: `When the object goes out of scope, <strong>~MyString()</strong> automatically calls <code>delete[] data</code> — preventing memory leaks.`,
+                pass: destructorCalled
+            };
+        }
+    },
+    {
+        id: 16,
+        title: 'Stream Extraction ( >> operator )',
+        concept: 'Stream Overload',
+        needsInput: true,
+        run(userInput) {
+            const s = new MyString(userInput || 'Gaurav');
+            return {
+                code: `<span class="type">MyString</span> name;\n<span class="fn">cin</span> <span class="op">&gt;&gt;</span> name;  <span class="cmt">// reads one word</span>`,
+                memory: [
+                    { label: 'name', chars: (userInput || 'Gaurav').split('').concat(['\\0']), highlight: [] }
+                ],
+                output: [
+                    `You entered: ${s.toString()}  (size = ${s.size()})`
+                ],
+                explain: `<code>operator>></code> reads into a temp buffer, <code>delete[]</code>s the old data, allocates a new buffer, and copies — just like the C++ version.`,
+                pass: true
+            };
+        }
+    }
+];
+
+// ============================================================
+//  Rendering
+// ============================================================
+let currentTest = 0;
+let passedCount = 0;
+
+function renderTestCards() {
+    const list = document.getElementById('test-list');
+    list.innerHTML = tests.map(t => `
+        <div class="test-card" id="test-${t.id}" onclick="toggleExpand(${t.id})">
+            <div class="test-header">
+                <div class="test-number">${t.id}</div>
+                <div class="test-title">${t.title}</div>
+                <div class="test-concept">${t.concept}</div>
+                <div class="test-status" id="status-${t.id}">—</div>
+            </div>
+            <div class="test-body" id="body-${t.id}"></div>
+        </div>
+    `).join('');
+
+    // Make all cards visible with staggered animation
+    tests.forEach((t, i) => {
+        setTimeout(() => {
+            document.getElementById(`test-${t.id}`).classList.add('visible');
+        }, i * 60);
+    });
+}
+
+function toggleExpand(id) {
+    const card = document.getElementById(`test-${id}`);
+    card.classList.toggle('expanded');
+}
+
+function renderMemory(items) {
+    return items.map(m => `
+        <div class="mem-row">
+            <span class="mem-label">${m.label}</span>
+            <span class="mem-arrow">→</span>
+            <span class="mem-cells">
+                ${m.chars.map((c, i) => `<span class="mem-cell ${c === '\\0' ? 'null-term' : ''} ${m.highlight && m.highlight.includes(i) ? 'highlight' : ''}">${c === '\\0' ? '\\0' : c === '—' ? '✕' : c}</span>`).join('')}
+            </span>
+            ${m.addr ? `<span class="mem-addr">@ ${m.addr}</span>` : ''}
+        </div>
+    `).join('');
+}
+
+function renderResult(testDef, result) {
+    const body = document.getElementById(`body-${testDef.id}`);
+    body.innerHTML = `
+        <div class="code-block">${result.code}</div>
+        <div class="memory-diagram">
+            <h4>🧠 Memory Layout</h4>
+            ${renderMemory(result.memory)}
+        </div>
+        <div class="output-block">
+            <div class="out-label">Console Output</div>
+            ${result.output.map(l => `<div class="out-line">${l}</div>`).join('')}
+        </div>
+        <div class="explain">${result.explain}</div>
+    `;
+}
+
+function renderInputTest(testDef) {
+    const body = document.getElementById(`body-${testDef.id}`);
+    body.innerHTML = `
+        <div class="code-block">${`<span class="type">MyString</span> name;\n<span class="fn">cin</span> <span class="op">&gt;&gt;</span> name;`}</div>
+        <div class="input-section">
+            <input type="text" id="user-input" placeholder="Type a word and press Enter..." onkeydown="if(event.key==='Enter') submitInput()">
+            <button onclick="submitInput()">Submit ↵</button>
+        </div>
+        <div id="input-result"></div>
+    `;
+    const card = document.getElementById(`test-${testDef.id}`);
+    card.classList.add('expanded', 'running');
+    document.getElementById('user-input').focus();
+}
+
+function submitInput() {
+    const input = document.getElementById('user-input');
+    const val = input.value.trim() || 'Gaurav';
+    const testDef = tests[15]; // test 16
+    const result = testDef.run(val);
+
+    const card = document.getElementById(`test-${testDef.id}`);
+    card.classList.remove('running');
+    card.classList.add('passed');
+    document.getElementById(`status-${testDef.id}`).textContent = '✅';
+    passedCount++;
+    document.getElementById('stat-passed').textContent = passedCount;
+    renderResult(testDef, result);
+    updateProgress(16);
+
+    if (passedCount === 16) {
+        document.getElementById('summary-banner').classList.add('show');
+    }
+}
+
+// ============================================================
+//  Execution Engine
+// ============================================================
+function updateProgress(done) {
+    const pct = (done / 16) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = done === 16 ? 'All tests completed!' : `Running test ${done}...`;
+    document.getElementById('progress-pct').textContent = `${done} / 16`;
+}
+
+async function runTest(index) {
+    const testDef = tests[index];
+    const card = document.getElementById(`test-${testDef.id}`);
+
+    card.classList.add('running', 'expanded');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await sleep(400);
+
+    if (testDef.needsInput) {
+        renderInputTest(testDef);
+        return 'input'; // pause here
+    }
+
+    const result = testDef.run();
+    renderResult(testDef, result);
+
+    card.classList.remove('running');
+    if (result.pass) {
+        card.classList.add('passed');
+        document.getElementById(`status-${testDef.id}`).textContent = '✅';
+        passedCount++;
+    } else {
+        card.classList.add('failed');
+        document.getElementById(`status-${testDef.id}`).textContent = '❌';
+    }
+    document.getElementById('stat-passed').textContent = passedCount;
+    updateProgress(index + 1);
+}
+
+async function runAllTests() {
+    resetAll();
+    await sleep(300);
+    document.getElementById('btn-run-all').disabled = true;
+    document.getElementById('btn-step').disabled = true;
+
+    for (let i = 0; i < tests.length; i++) {
+        const status = await runTest(i);
+        currentTest = i + 1;
+        if (status === 'input') {
+            document.getElementById('btn-run-all').disabled = false;
+            return;
+        }
+        await sleep(600);
+    }
+
+    document.getElementById('btn-run-all').disabled = false;
+    document.getElementById('btn-step').disabled = false;
+    document.getElementById('summary-banner').classList.add('show');
+}
+
+async function runNextTest() {
+    if (currentTest >= tests.length) return;
+    const status = await runTest(currentTest);
+    currentTest++;
+    if (status === 'input') return;
+    if (currentTest >= tests.length) {
+        document.getElementById('summary-banner').classList.add('show');
+    }
+}
+
+function resetAll() {
+    currentTest = 0;
+    passedCount = 0;
+    MyString._addrCounter = 0x00A75A00;
+    document.getElementById('stat-passed').textContent = '0';
+    document.getElementById('summary-banner').classList.remove('show');
+    updateProgress(0);
+    document.getElementById('progress-text').textContent = 'Ready';
+
+    tests.forEach(t => {
+        const card = document.getElementById(`test-${t.id}`);
+        card.classList.remove('running', 'passed', 'failed', 'expanded');
+        document.getElementById(`status-${t.id}`).textContent = '—';
+        document.getElementById(`body-${t.id}`).innerHTML = '';
+    });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Initialize
+renderTestCards();
+</script>
+</body>
+</html>

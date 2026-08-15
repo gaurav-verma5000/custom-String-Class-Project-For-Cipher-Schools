@@ -1,0 +1,13 @@
+# Binary outputs
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.idb
+
+# Build logs & temp
+*.log
+.system_generated/
+
+# VS Code local workspace settings (optional)
+.vscode/
